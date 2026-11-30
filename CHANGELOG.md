@@ -1,5 +1,9 @@
 # Changelog
 
+## [3.10.5] - November 30, 2026
+
+- fix(pptx): copy modern comments and their authors when extracting slides (#567)
+
 ## [3.10.4] - November 27, 2026
 
 - fix(pptx): copy 3D model source links and web extension parts when extracting slides (#566)
