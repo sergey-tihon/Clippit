@@ -15,7 +15,7 @@
     },
     {
       "area": "qa",
-      "checked_at": "2026-12-03",
+      "checked_at": "2026-12-04",
       "result": "4 open issues, all labelled; no bug/fixable issues; no Clippy PRs; no new work found in tasks 5/9/7",
       "follow_up": null
     }
