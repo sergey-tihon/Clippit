@@ -15,8 +15,8 @@
     },
     {
       "area": "qa",
-      "checked_at": "2026-12-05",
-      "result": "4 open issues (3 Word questions already answered, 1 monthly), no Clippy PRs, no fixable bugs; tasks 10/3/9 no action",
+      "checked_at": "2026-12-08",
+      "result": "4 open issues unchanged, answered; no Clippy PRs; tasks 4/9/2 no actionable work",
       "follow_up": null
     }
   ],
