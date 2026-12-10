@@ -11,9 +11,12 @@ namespace Clippit.Core;
 /// Describes a single relationship validation error found in an OpenXml package.
 /// </summary>
 /// <param name="PartUri">URI of the part that owns the problematic relationship attribute.</param>
-/// <param name="ElementName">XML element name that carries the dangling relationship ID.</param>
+/// <param name="ElementName">
+/// XML element name that carries the problematic relationship ID, or the <c>Relationship</c> element
+/// of the part's relationships when no markup references it.
+/// </param>
 /// <param name="AttributeName">XML attribute name that holds the relationship ID.</param>
-/// <param name="RelationshipId">The relationship ID value that could not be resolved.</param>
+/// <param name="RelationshipId">The relationship ID that is not registered or has an invalid target.</param>
 /// <param name="Description">Human-readable description of the problem.</param>
 /// <param name="Kind">Stable diagnostic kind used when converting this error to a validation diagnostic.</param>
 public sealed record RelationshipValidationError(
@@ -27,7 +30,8 @@ public sealed record RelationshipValidationError(
 
 /// <summary>
 /// Validates that every relationship ID referenced inside XML markup can be resolved
-/// to an actual relationship registered on that part.
+/// to an actual relationship registered on that part, and that no hyperlink relationship
+/// has the <c>NULL</c> placeholder target.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -45,6 +49,21 @@ public sealed record RelationshipValidationError(
 /// </remarks>
 public static class RelationshipValidator
 {
+    /// <summary>
+    /// The hyperlink relationship target that Office writes when it cannot save a link address.
+    /// Office keeps the address in the <c>invalidUrl</c> attribute of the hyperlink element.
+    /// This is observed Office output; the Open XML specifications do not describe it.
+    /// </summary>
+    private const string NullTarget = "NULL";
+
+    private const string NullTargetExplanation =
+        "Office writes this placeholder when it cannot save a hyperlink address. "
+        + "Such a link can prevent SharePoint Online from writing library column values into the file; "
+        + "remove or replace the hyperlink.";
+
+    private static readonly XName s_packageRelationshipName =
+        (XNamespace)"http://schemas.openxmlformats.org/package/2006/relationships" + "Relationship";
+
     /// <summary>
     /// XML attribute names that carry relationship IDs in OpenXml markup
     /// (namespace <c>http://schemas.openxmlformats.org/officeDocument/2006/relationships</c>).
@@ -65,12 +84,14 @@ public static class RelationshipValidator
 
     /// <summary>
     /// Validates that every relationship attribute value in every XML part of the
-    /// given package resolves to a registered relationship on that part.
+    /// given package resolves to a registered relationship on that part, and that no
+    /// hyperlink relationship of an XML part has the <c>NULL</c> placeholder target.
     /// </summary>
     /// <param name="package">The package to validate.</param>
     /// <returns>
     /// A list of <see cref="RelationshipValidationError"/> items describing each
-    /// unresolvable relationship reference; empty when the package is clean.
+    /// unresolvable relationship reference and each <c>NULL</c> hyperlink target;
+    /// empty when the package is clean.
     /// </returns>
     /// <example>
     /// <code>
@@ -115,6 +136,8 @@ public static class RelationshipValidator
 
             // Build a set of all relationship IDs registered on this part.
             var registeredIds = BuildRegisteredRelationshipIds(part);
+            var nullTargetIds = BuildNullTargetRelationshipIds(part);
+            var referencedNullTargetIds = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var element in xDoc.Descendants())
             {
@@ -136,7 +159,26 @@ public static class RelationshipValidator
                             )
                         );
                     }
+                    else if (nullTargetIds.Contains(attr.Value))
+                    {
+                        referencedNullTargetIds.Add(attr.Value);
+                        errors.Add(CreateNullTargetReferenceError(part.Uri, element, attrName, attr.Value));
+                    }
                 }
+            }
+
+            foreach (var id in nullTargetIds.Except(referencedNullTargetIds))
+            {
+                errors.Add(
+                    new RelationshipValidationError(
+                        part.Uri,
+                        s_packageRelationshipName,
+                        XName.Get("Target"),
+                        id,
+                        $"Part '{part.Uri}': hyperlink relationship ID '{id}' has the placeholder target "
+                            + $"'{NullTarget}'. {NullTargetExplanation}"
+                    )
+                );
             }
         }
 
@@ -144,12 +186,13 @@ public static class RelationshipValidator
     }
 
     /// <summary>
-    /// Returns <see langword="true"/> when no dangling relationship references are found.
+    /// Returns <see langword="true"/> when <see cref="Validate"/> finds no errors.
     /// </summary>
     /// <param name="package">The package to validate.</param>
     /// <returns>
     /// <see langword="true"/> if every relationship attribute value in every XML part resolves
-    /// to a registered relationship; <see langword="false"/> if any dangling references exist.
+    /// to a registered relationship and no hyperlink relationship has the <c>NULL</c> placeholder
+    /// target; otherwise <see langword="false"/>.
     /// </returns>
     /// <example>
     /// <code>
@@ -159,6 +202,35 @@ public static class RelationshipValidator
     /// </code>
     /// </example>
     public static bool IsValid(OpenXmlPackage package) => !Validate(package).Any();
+
+    private static RelationshipValidationError CreateNullTargetReferenceError(
+        Uri partUri,
+        XElement element,
+        XName attrName,
+        string relationshipId
+    )
+    {
+        var invalidUrl = (string?)element.Attribute(NoNamespace.invalidUrl);
+        var invalidUrlText = string.IsNullOrEmpty(invalidUrl)
+            ? string.Empty
+            : $" The address that could not be saved is '{invalidUrl}'.";
+
+        return new RelationshipValidationError(
+            partUri,
+            element.Name,
+            attrName,
+            relationshipId,
+            $"Part '{partUri}': element '{element.Name.LocalName}' attribute '{attrName.LocalName}' "
+                + $"references hyperlink relationship ID '{relationshipId}' whose target is the placeholder "
+                + $"'{NullTarget}'.{invalidUrlText} {NullTargetExplanation}"
+        );
+    }
+
+    private static HashSet<string> BuildNullTargetRelationshipIds(OpenXmlPart part) =>
+        part
+            .HyperlinkRelationships.Where(rel => rel.Uri.OriginalString == NullTarget)
+            .Select(rel => rel.Id)
+            .ToHashSet(StringComparer.Ordinal);
 
     private static HashSet<string> BuildRegisteredRelationshipIds(OpenXmlPart part)
     {
