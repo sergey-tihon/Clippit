@@ -15,7 +15,7 @@
     />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="JsonSchema.Net" Version="9.7.0" />
-    <PackageReference Include="TUnit" Version="1.87.12" />
+    <PackageReference Include="JsonSchema.Net" Version="9.7.1" />
+    <PackageReference Include="TUnit" Version="1.91.0" />
   </ItemGroup>
 </Project>
