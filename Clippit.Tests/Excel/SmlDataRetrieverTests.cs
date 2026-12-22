@@ -3,7 +3,9 @@
 
 using System.Xml.Linq;
 using Clippit.Excel;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using Spreadsheet = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace Clippit.Tests.Excel;
 
@@ -298,5 +300,68 @@ public class SmlDataRetrieverTests : TestsBase
         await Assert.That(table.Name.LocalName).IsEqualTo("Table");
         await Assert.That((string?)table.Attribute("TableName")).IsEqualTo("MyTable");
         await Assert.That(table.Element("Data")?.Elements("Row").ToList()).HasCount().EqualTo(2);
+    }
+
+    // ── Shared strings ───────────────────────────────────────────────────────
+
+    [Test]
+    public async Task SDR026_RetrieveSheet_ResolvesSharedStringsByIndex()
+    {
+        using var sDoc = CreateSharedStringWorkbook(["2", "0", "1", "2"]);
+        var sheet = SmlDataRetriever.RetrieveSheet(sDoc, "Sheet1");
+        var values = sheet.Elements("Row").Elements("Cell").Select(c => (string?)c.Element("Value")).ToList();
+        await Assert.That(string.Join(",", values)).IsEqualTo("third,first,second,third");
+    }
+
+    [Test]
+    [Arguments("-1")]
+    [Arguments("3")]
+    public async Task SDR027_RetrieveSheet_SharedStringIndexOutOfRange_Throws(string index)
+    {
+        using var sDoc = CreateSharedStringWorkbook([index]);
+        await Assert
+            .That(() => SmlDataRetriever.RetrieveSheet(sDoc, "Sheet1").ToString())
+            .Throws<FileFormatException>();
+    }
+
+    private static SpreadsheetDocument CreateSharedStringWorkbook(string[] indexes)
+    {
+        var sDoc = SpreadsheetDocument.Create(new MemoryStream(), SpreadsheetDocumentType.Workbook);
+        var workbookPart = sDoc.AddWorkbookPart();
+        var worksheetPart = workbookPart.AddNewPart<WorksheetPart>("rId1");
+        workbookPart.AddNewPart<WorkbookStylesPart>().Stylesheet = new Spreadsheet.Stylesheet();
+        workbookPart.AddNewPart<SharedStringTablePart>().SharedStringTable = new Spreadsheet.SharedStringTable(
+            new[] { "first", "second", "third" }.Select(v => new Spreadsheet.SharedStringItem(new Spreadsheet.Text(v)))
+        );
+        worksheetPart.Worksheet = new Spreadsheet.Worksheet(
+            new Spreadsheet.SheetData(
+                indexes.Select(
+                    (index, i) =>
+                        new Spreadsheet.Row(
+                            new Spreadsheet.Cell
+                            {
+                                CellReference = $"A{i + 1}",
+                                DataType = Spreadsheet.CellValues.SharedString,
+                                CellValue = new Spreadsheet.CellValue(index),
+                            }
+                        )
+                        {
+                            RowIndex = (uint)i + 1,
+                        }
+                )
+            )
+        );
+        workbookPart.Workbook = new Spreadsheet.Workbook(
+            new Spreadsheet.Sheets(
+                new Spreadsheet.Sheet
+                {
+                    Name = "Sheet1",
+                    SheetId = 1,
+                    Id = "rId1",
+                }
+            )
+        );
+        sDoc.Save();
+        return sDoc;
     }
 }
