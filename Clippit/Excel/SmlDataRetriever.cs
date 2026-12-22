@@ -116,6 +116,8 @@ namespace Clippit.Excel
             // it will only be used if there is a cell type == "s", in which case, referencing this
             // part would indicate an invalid spreadsheet.
             var sharedStringTable = sDoc.WorkbookPart.SharedStringTablePart;
+            // indexed once on first use: walking the table for every cell is quadratic
+            XElement[] sharedStrings = null;
 
             FixUpCellsThatHaveNoRAtt(shXDoc);
 
@@ -167,11 +169,8 @@ namespace Clippit.Excel
                                     throw new FileFormatException(
                                         "Invalid spreadsheet.  Shared string, but no Shared String Part."
                                     );
-                                sharedStringElement = sharedStringTable
-                                    .GetXDocument()
-                                    .Root.Elements(S.si)
-                                    .Skip(sharedStringIndex)
-                                    .FirstOrDefault();
+                                sharedStrings ??= sharedStringTable.GetXDocument().Root.Elements(S.si).ToArray();
+                                sharedStringElement = sharedStrings.ElementAtOrDefault(sharedStringIndex);
                                 if (sharedStringElement is null)
                                     throw new FileFormatException(
                                         "Invalid spreadsheet.  Shared string reference not valid."
