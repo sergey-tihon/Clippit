@@ -324,6 +324,22 @@ public class SmlDataRetrieverTests : TestsBase
             .Throws<FileFormatException>();
     }
 
+    [Test]
+    public async Task SDR028_Cells_SharedStringTableChanged_ResolvesCurrentValue()
+    {
+        using var sDoc = CreateSharedStringWorkbook(["1"]);
+        var workbookPart = sDoc.WorkbookPart!;
+        var row = workbookPart.WorksheetParts.Single().Rows().Single();
+        await Assert.That(row.Cells().Single().SharedString).IsEqualTo("second");
+
+        var sharedStrings = workbookPart.SharedStringTablePart!.GetXDocument().Root!;
+        sharedStrings.Elements().ElementAt(1).Elements().Single().Value = "changed";
+        await Assert.That(row.Cells().Single().SharedString).IsEqualTo("changed");
+
+        sharedStrings.Elements().First().Remove();
+        await Assert.That(row.Cells().Single().SharedString).IsEqualTo("third");
+    }
+
     private static SpreadsheetDocument CreateSharedStringWorkbook(string[] indexes)
     {
         var sDoc = SpreadsheetDocument.Create(new MemoryStream(), SpreadsheetDocumentType.Workbook);
