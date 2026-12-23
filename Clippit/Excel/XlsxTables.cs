@@ -276,6 +276,27 @@ namespace Clippit.Excel
         }
     }
 
+    // Indexes the shared string table once, until its XML changes.
+    internal sealed class SharedStringCache
+    {
+        private string[] _strings;
+
+        public static string[] GetStrings(XElement root)
+        {
+            var cache = root.Annotation<SharedStringCache>();
+            if (cache is null)
+            {
+                cache = new SharedStringCache();
+                root.AddAnnotation(cache);
+                root.Changed += (_, _) => cache._strings = null;
+            }
+
+            return cache._strings ??= root.Elements(S.si)
+                .Select(si => si.Descendants(S.t).StringConcatenate(t => (string)t))
+                .ToArray();
+        }
+    }
+
     public class Row(WorksheetPart parent)
     {
         public XElement RowElement { get; set; }
@@ -293,13 +314,10 @@ namespace Clippit.Excel
                 var cellType = (string)cell.Attribute("t");
                 var sharedString =
                     cellType == "s"
-                        ? sharedStringTable
-                            .GetXDocument()
-                            .Root.Elements(s + "si")
+                        ? SharedStringCache
+                            .GetStrings(sharedStringTable.GetXDocument().Root)
                             .Skip((int)cell.Element(s + "v"))
                             .First()
-                            .Descendants(s + "t")
-                            .StringConcatenate(e => (string)e)
                         : null;
                 var column = (string)cell.Attribute("r");
                 var columnAddress = column.Split('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').First();
