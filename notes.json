@@ -15,15 +15,21 @@
     },
     {
       "area": "qa",
-      "checked_at": "2026-12-17",
-      "result": "3 open question issues (#67,#77,#103) already answered, no new activity; no bugs/PRs; no verified work in selected tasks",
+      "checked_at": "2026-12-24",
+      "result": "#67,#77,#103 no new activity; full suite passes net10.0/11.0",
       "follow_up": null
     },
     {
       "area": "performance",
-      "checked_at": "2026-12-22",
-      "result": "Opened PR for quadratic shared-string lookup in SmlDataRetriever (branch clippy/improve-shared-string-lookup)",
-      "follow_up": "Same pattern in XlsxTables TableRow.Cells()"
+      "checked_at": "2026-12-24",
+      "result": "Shared-string fixes #569 and #571 merged",
+      "follow_up": null
+    },
+    {
+      "area": "release",
+      "checked_at": "2026-12-24",
+      "result": "Draft 3.10.6 changelog PR (branch clippy/eng-release-3-10-6-2026-12-24)",
+      "follow_up": "Add TableRows fix to entry if merged first; avoid duplicate release PR"
     }
   ],
   "completed_actions": [],
