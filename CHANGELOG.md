@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.10.6] - December 24, 2026
+
+- fix(cli/validation): flag hyperlinks that point to Office's NULL placeholder target (#568)
+- perf(excel): index shared strings once in SmlDataRetriever (#569) and Row.Cells() (#571)
+- chore(deps): update System.CommandLine 3.0.0 → 3.0.1, SkiaSharp 4.158.0 → 4.159.0, TUnit 1.87.12 → 1.91.0, JsonSchema.Net 9.7.0 → 9.7.1
+
 ## [3.10.5] - November 30, 2026
 
 - fix(pptx): copy modern comments and their authors when extracting slides (#567)
