@@ -15,21 +15,21 @@
     },
     {
       "area": "qa",
-      "checked_at": "2026-12-24",
-      "result": "#67,#77,#103 no new activity; full suite passes net10.0/11.0",
+      "checked_at": "2026-12-25",
+      "result": "#572 review feedback fixed; XlsxTablesRows tests pass net10.0/11.0",
       "follow_up": null
     },
     {
       "area": "performance",
-      "checked_at": "2026-12-24",
-      "result": "Shared-string fixes #569 and #571 merged",
-      "follow_up": null
+      "checked_at": "2026-12-25",
+      "result": "Reviewed XlsxTables: TableRow indexer rebuilds all cells per lookup (O(cols^2) per row); not measured",
+      "follow_up": "Benchmark after #572 merges; fix only if gain is measurable"
     },
     {
       "area": "release",
-      "checked_at": "2026-12-24",
-      "result": "Draft 3.10.6 changelog PR (branch clippy/eng-release-3-10-6-2026-12-24)",
-      "follow_up": "Add TableRows fix to entry if merged first; avoid duplicate release PR"
+      "checked_at": "2026-12-25",
+      "result": "Release PR #573 (3.10.6) closed unmerged by maintainer",
+      "follow_up": "Do not re-propose unless maintainer asks"
     }
   ],
   "completed_actions": [],
