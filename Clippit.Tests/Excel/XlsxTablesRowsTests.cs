@@ -44,9 +44,13 @@ public class XlsxTablesRowsTests
             Reference = "A3:A6",
         };
         if (headerRowCount is not null)
+        {
             table.HeaderRowCount = headerRowCount.Value;
+        }
         if (totalsRowCount is not null)
+        {
             table.TotalsRowCount = totalsRowCount.Value;
+        }
         worksheetPart.AddNewPart<TableDefinitionPart>().Table = table;
         workbookPart.Workbook = new Spreadsheet.Workbook(
             new Spreadsheet.Sheets(
