@@ -51,16 +51,14 @@ namespace Clippit.Excel
             var rowStart = int.Parse(XlsxTables.SplitAddress(refStart)[1]);
             var refEnd = Ref.Split(':').ElementAt(1);
             var rowEnd = int.Parse(XlsxTables.SplitAddress(refEnd)[1]);
-            var headerRowsCount = HeaderRowCount ?? 0;
-            var totalRowsCount = TotalsRowCount ?? 0;
+            var firstDataRow = rowStart + (HeaderRowCount ?? 0);
+            var lastDataRow = rowEnd - (TotalsRowCount ?? 0);
             return Parent
                 .Rows()
-                .Skip(headerRowsCount)
-                .SkipLast(totalRowsCount)
                 .Where(r =>
                 {
                     var rowId = int.Parse(r.RowId);
-                    return rowId >= rowStart && rowId <= rowEnd;
+                    return rowId >= firstDataRow && rowId <= lastDataRow;
                 })
                 .Select(r => new TableRow(this) { Row = r });
         }
@@ -376,8 +374,7 @@ namespace Clippit.Excel
                     TableStyleInfo = tableDefDoc.Root.Element(S.tableStyleInfo),
                     Ref = (string)tableDefDoc.Root.Attribute("ref"),
                     TotalsRowCount = (int?)tableDefDoc.Root.Attribute("totalsRowCount"),
-                    //HeaderRowCount = (int?)tableDefDoc.Root.Attribute("headerRowCount"),
-                    HeaderRowCount = 1, // currently there always is a header row
+                    HeaderRowCount = (int?)tableDefDoc.Root.Attribute("headerRowCount") ?? 1,
                     TableType = (string)tableDefDoc.Root.Attribute("tableType"),
                     TableDefinitionPart = table,
                 };
