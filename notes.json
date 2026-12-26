@@ -15,15 +15,15 @@
     },
     {
       "area": "qa",
-      "checked_at": "2026-12-25",
-      "result": "#572 review feedback fixed; XlsxTablesRows tests pass net10.0/11.0",
+      "checked_at": "2026-12-26",
+      "result": "TableCell equality draft PR (branch clippy/fix-tablecell-equality); full suite net10.0/11.0 passed",
       "follow_up": null
     },
     {
       "area": "performance",
       "checked_at": "2026-12-25",
       "result": "Reviewed XlsxTables: TableRow indexer rebuilds all cells per lookup (O(cols^2) per row); not measured",
-      "follow_up": "Benchmark after #572 merges; fix only if gain is measurable"
+      "follow_up": "Benchmark TableRow indexer (#572 merged); fix only if gain is measurable"
     },
     {
       "area": "release",
