@@ -122,31 +122,27 @@ namespace Clippit.Excel
 
         public override bool Equals(object obj)
         {
-            return this.Value == ((TableCell)obj).Value;
+            return obj is TableCell other && this.Value == other.Value;
         }
 
         bool IEquatable<TableCell>.Equals(TableCell other)
         {
-            return this.Value == other.Value;
+            return other is not null && this.Value == other.Value;
         }
 
         public override int GetHashCode()
         {
-            return this.Value.GetHashCode();
+            return this.Value?.GetHashCode() ?? 0;
         }
 
         public static bool operator ==(TableCell left, TableCell right)
         {
-            if (left != (object)right)
-                return false;
-            return left.Value == right.Value;
+            return left is null ? right is null : left.Equals(right);
         }
 
         public static bool operator !=(TableCell left, TableCell right)
         {
-            if (left != (object)right)
-                return false;
-            return left.Value != right.Value;
+            return !(left == right);
         }
 
         public static explicit operator string(TableCell cell)
