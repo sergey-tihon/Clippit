@@ -11,19 +11,19 @@
       "area": "dependencies",
       "checked_at": "2026-11-24",
       "result": "dotnet outdated unusable in sandbox (/run/user/1001 missing); not verified",
-      "follow_up": null
+      "follow_up": "dotnet CLI works with XDG_RUNTIME_DIR set to a dir under /tmp/gh-aw/agent; retry dotnet outdated"
     },
     {
       "area": "qa",
       "checked_at": "2026-12-26",
-      "result": "TableCell equality draft PR (branch clippy/fix-tablecell-equality); full suite net10.0/11.0 passed",
+      "result": "TableCell equality PR #574 merged 2026-12-26",
       "follow_up": null
     },
     {
       "area": "performance",
-      "checked_at": "2026-12-25",
-      "result": "Reviewed XlsxTables: TableRow indexer rebuilds all cells per lookup (O(cols^2) per row); not measured",
-      "follow_up": "Benchmark TableRow indexer (#572 merged); fix only if gain is measurable"
+      "checked_at": "2026-12-27",
+      "result": "TableRow indexer benchmarked and fixed (50x1000: 364ms to 127ms); draft PR branch clippy/improve-tablerow-indexer",
+      "follow_up": null
     },
     {
       "area": "release",
