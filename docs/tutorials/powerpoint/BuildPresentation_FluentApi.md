@@ -39,30 +39,36 @@ This is useful when slides come from different sources or are assembled dynamica
 
 ```csharp
 using var stream = new MemoryStream();
-using var targetDoc = PresentationBuilder.NewDocument(stream);
-using var builder = PresentationBuilder.Create(targetDoc);
 
 // Open source presentations
 using var source1 = PresentationDocument.Open("presentation1.pptx", false);
 using var source2 = PresentationDocument.Open("presentation2.pptx", false);
 
-// Add a slide master from the first presentation
-var masterPart = source1.PresentationPart.SlideMasterParts.First();
-builder.AddSlideMasterPart(masterPart);
-
-// Add individual slides from different sources
-foreach (var slidePart in source1.PresentationPart.SlideParts.Take(3))
+using (var targetDoc = PresentationBuilder.NewDocument(stream))
 {
-    builder.AddSlidePart(slidePart);
-}
+    using var builder = PresentationBuilder.Create(targetDoc);
 
-foreach (var slidePart in source2.PresentationPart.SlideParts)
-{
-    builder.AddSlidePart(slidePart);
-}
+    // Add a slide master from the first presentation
+    var masterPart = source1.PresentationPart.SlideMasterParts.First();
+    builder.AddSlideMasterPart(masterPart);
+
+    // Add individual slides from different sources
+    foreach (var slidePart in source1.PresentationPart.SlideParts.Take(3))
+    {
+        builder.AddSlidePart(slidePart);
+    }
+
+    foreach (var slidePart in source2.PresentationPart.SlideParts)
+    {
+        builder.AddSlidePart(slidePart);
+    }
+} // the builder is disposed first, then the document is saved to the stream
 
 // Save the result
-targetDoc.Save();
 var result = new PmlDocument("result.pptx", stream.ToArray());
 result.SaveAs("combined.pptx");
 ```
+
+> [!IMPORTANT]
+> Dispose the builder before reading the stream. The slide list is written when the builder is disposed,
+> so reading the output earlier produces a presentation without any slides.
