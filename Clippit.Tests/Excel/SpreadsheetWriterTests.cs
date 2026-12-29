@@ -738,6 +738,34 @@ public class SpreadsheetWriterTests : TestsBase
         await Validate(sDoc, s_spreadsheetExpectedErrors).ConfigureAwait(false);
     }
 
+    [Test]
+    [Arguments("Hi \U0001F600 \U0002070E", "Hi \U0001F600 \U0002070E")]
+    [Arguments("\U0001F600\u0001\U0001F600", "\U0001F600&#x1;\U0001F600")]
+    public async Task SW010_SupplementaryCharactersArePreserved(string value, string expected)
+    {
+        var wb = new WorkbookDfn
+        {
+            Worksheets =
+            [
+                new WorksheetDfn
+                {
+                    Name = "Sheet1",
+                    Rows = [new RowDfn { Cells = [new CellDfn { CellDataType = CellDataType.String, Value = value }] }],
+                },
+            ],
+        };
+
+        using var stream = new MemoryStream();
+        wb.WriteTo(stream);
+        stream.Position = 0;
+        using var sDoc = SpreadsheetDocument.Open(stream, false);
+
+        var worksheetXDoc = sDoc.WorkbookPart.WorksheetParts.Single().GetXDocument();
+
+        await Assert.That(worksheetXDoc.Descendants(S.v).Single().Value).IsEqualTo(expected);
+        await Validate(sDoc, s_spreadsheetExpectedErrors).ConfigureAwait(false);
+    }
+
     private async Task Validate(string fileName)
     {
         using var sDoc = SpreadsheetDocument.Open(fileName, false);

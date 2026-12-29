@@ -856,21 +856,28 @@ namespace Clippit.Excel
                 return string.Empty;
             }
 
-            var buffer = new StringBuilder(xml.Length);
+            StringBuilder? buffer = null;
 
-            foreach (var c in xml)
+            for (var i = 0; i < xml.Length; i++)
             {
+                var c = xml[i];
                 if (XmlConvert.IsXmlChar(c))
                 {
-                    buffer.Append(c);
+                    buffer?.Append(c);
+                }
+                else if (i + 1 < xml.Length && XmlConvert.IsXmlSurrogatePair(xml[i + 1], c))
+                {
+                    buffer?.Append(c).Append(xml[i + 1]);
+                    i++;
                 }
                 else
                 {
+                    buffer ??= new StringBuilder(xml, 0, i, xml.Length);
                     buffer.AppendFormat(CultureInfo.InvariantCulture, "&#x{0:X};", (int)c);
                 }
             }
 
-            return buffer.ToString();
+            return buffer?.ToString() ?? xml;
         }
 
         private static readonly string _EmptyXlsx =
