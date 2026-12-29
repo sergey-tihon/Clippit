@@ -15,14 +15,14 @@
     },
     {
       "area": "qa",
-      "checked_at": "2026-12-26",
-      "result": "TableCell equality PR #574 merged 2026-12-26",
-      "follow_up": null
+      "checked_at": "2026-12-29",
+      "result": "excel create: emoji/non-BMP text corrupted; draft PR on clippy/fix-excel-surrogate-pairs",
+      "follow_up": "Unverified: check excel create tableName validation (spaces, duplicates)"
     },
     {
       "area": "performance",
-      "checked_at": "2026-12-27",
-      "result": "TableRow indexer benchmarked and fixed (50x1000: 364ms to 127ms); draft PR branch clippy/improve-tablerow-indexer",
+      "checked_at": "2026-12-29",
+      "result": "TableRow indexer PR #575 open; styled-cell serialization not measured",
       "follow_up": null
     },
     {
