@@ -789,7 +789,7 @@ public class SpreadsheetWriterTests : TestsBase
         foreach (var part in sDoc.WorkbookPart.WorksheetParts)
         {
             var styles = part.GetXDocument().Descendants(S.c).Select(c => (int)c.Attribute("s")).ToList();
-            await Assert.That(styles).IsEquivalentTo([1, 2, 1, 2]);
+            await Assert.That(styles.SequenceEqual([1, 2, 1, 2])).IsTrue();
         }
         var stylesXDoc = sDoc.WorkbookPart.WorkbookStylesPart.GetXDocument();
         await Assert.That(stylesXDoc.Root.Element(S.cellXfs).Elements(S.xf).Count()).IsEqualTo(3);
