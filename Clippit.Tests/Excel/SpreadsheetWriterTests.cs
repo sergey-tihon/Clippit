@@ -766,6 +766,36 @@ public class SpreadsheetWriterTests : TestsBase
         await Validate(sDoc, s_spreadsheetExpectedErrors).ConfigureAwait(false);
     }
 
+    [Test]
+    public async Task SW011_RepeatedStylesShareStyleIndexAcrossWorksheets()
+    {
+        static CellDfn Bold() => new() { Value = "b", Bold = true };
+        static CellDfn Number() =>
+            new()
+            {
+                CellDataType = CellDataType.Number,
+                Value = 1,
+                FormatCode = "0.000",
+            };
+        static WorksheetDfn Sheet(string name) =>
+            new() { Name = name, Rows = [new RowDfn { Cells = [Bold(), Number(), Bold(), Number()] }] };
+        var wb = new WorkbookDfn { Worksheets = [Sheet("First"), Sheet("Second")] };
+
+        using var stream = new MemoryStream();
+        wb.WriteTo(stream);
+        stream.Position = 0;
+        using var sDoc = SpreadsheetDocument.Open(stream, false);
+
+        foreach (var part in sDoc.WorkbookPart.WorksheetParts)
+        {
+            var styles = part.GetXDocument().Descendants(S.c).Select(c => (int)c.Attribute("s")).ToList();
+            await Assert.That(styles).IsEquivalentTo([1, 2, 1, 2]);
+        }
+        var stylesXDoc = sDoc.WorkbookPart.WorkbookStylesPart.GetXDocument();
+        await Assert.That(stylesXDoc.Root.Element(S.cellXfs).Elements(S.xf).Count()).IsEqualTo(3);
+        await Validate(sDoc, s_spreadsheetExpectedErrors).ConfigureAwait(false);
+    }
+
     private async Task Validate(string fileName)
     {
         using var sDoc = SpreadsheetDocument.Open(fileName, false);
