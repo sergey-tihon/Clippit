@@ -368,13 +368,23 @@ namespace Clippit.Excel
 
                     var numColumnHeadingRows = 0;
                     var numColumns = 0;
+                    var styleCache = new Dictionary<CellStyleKey, int>();
                     if (materializedHeadings is not null)
                     {
                         var row = new RowDfn { Cells = materializedHeadings };
-                        SerializeRows(sDoc, partXmlWriter, new[] { row }, 1, out numColumns, out numColumnHeadingRows);
+                        SerializeRows(
+                            sDoc,
+                            styleCache,
+                            partXmlWriter,
+                            new[] { row },
+                            1,
+                            out numColumns,
+                            out numColumnHeadingRows
+                        );
                     }
                     SerializeRows(
                         sDoc,
+                        styleCache,
                         partXmlWriter,
                         materializedRows,
                         numColumnHeadingRows + 1,
@@ -463,6 +473,7 @@ namespace Clippit.Excel
 
         private static void SerializeRows(
             SpreadsheetDocument sDoc,
+            Dictionary<CellStyleKey, int> styleCache,
             XmlWriter xmlWriter,
             IEnumerable<RowDfn> rows,
             int startingRowNumber,
@@ -479,7 +490,7 @@ namespace Clippit.Excel
 #endif
             foreach (var row in rows)
             {
-                SerializeRow(sDoc, xmlWriter, rowNumber, row, out var localNumColumns);
+                SerializeRow(sDoc, styleCache, xmlWriter, rowNumber, row, out var localNumColumns);
                 maxColumns = Math.Max(maxColumns, localNumColumns);
                 rowNumber++;
                 rowCount++;
@@ -497,6 +508,7 @@ namespace Clippit.Excel
 
         private static void SerializeRow(
             SpreadsheetDocument sDoc,
+            Dictionary<CellStyleKey, int> styleCache,
             XmlWriter xw,
             int rowCount,
             RowDfn row,
@@ -529,7 +541,7 @@ namespace Clippit.Excel
                     )
                     {
                         xw.WriteStartAttribute("s");
-                        xw.WriteValue(GetCellStyle(sDoc, cell));
+                        xw.WriteValue(GetCellStyle(sDoc, styleCache, cell));
                         xw.WriteEndAttribute();
                     }
                     switch (cell.CellDataType)
@@ -592,7 +604,35 @@ namespace Clippit.Excel
             numColumns = cellCount;
         }
 
-        private static int GetCellStyle(SpreadsheetDocument sDoc, CellDfn cell)
+        private readonly record struct CellStyleKey(
+            bool Bold,
+            bool Italic,
+            HorizontalCellAlignment? Alignment,
+            string? FormatCode
+        );
+
+        // Styles are only appended, so the first match for a key never changes within a worksheet.
+        private static int GetCellStyle(
+            SpreadsheetDocument sDoc,
+            Dictionary<CellStyleKey, int> styleCache,
+            CellDfn cell
+        )
+        {
+            var key = new CellStyleKey(
+                cell.Bold == true,
+                cell.Italic == true,
+                cell.HorizontalCellAlignment,
+                cell.FormatCode
+            );
+            if (!styleCache.TryGetValue(key, out var styleId))
+            {
+                styleId = FindOrCreateCellStyle(sDoc, cell);
+                styleCache.Add(key, styleId);
+            }
+            return styleId;
+        }
+
+        private static int FindOrCreateCellStyle(SpreadsheetDocument sDoc, CellDfn cell)
         {
             var sXDoc = sDoc.WorkbookPart.WorkbookStylesPart.GetXDocument();
             var match = sXDoc
