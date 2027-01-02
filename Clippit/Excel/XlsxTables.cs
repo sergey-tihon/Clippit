@@ -97,18 +97,23 @@ namespace Clippit.Excel
                 var columnAddress = XlsxTables.IndexToColumnAddress(
                     XlsxTables.ColumnAddressToIndex(startRefs[0]) + tc.ColumnIndex
                 );
-                var cell = Row.Cells().FirstOrDefault(c => c.ColumnAddress == columnAddress);
-                if (cell is not null)
-                {
-                    if (cell.Type == "s")
-                        return new TableCell(cell.SharedString);
-                    else
-                        return new TableCell(cell.Value);
-                }
-                else
+                // Only materialize the requested cell; Row.Cells() parses every cell in the row.
+                var cell = Row
+                    .RowElement.Elements(S.c)
+                    .FirstOrDefault(c => IsInColumn((string)c.Attribute("r"), columnAddress));
+                if (cell is null)
                     return new TableCell("");
+
+                return new TableCell(
+                    (string)cell.Attribute("t") == "s" ? Row.GetSharedString(cell) : (string)cell.Element(S.v)
+                );
             }
         }
+
+        private static bool IsInColumn(string cellReference, string columnAddress) =>
+            cellReference is not null
+            && cellReference.StartsWith(columnAddress, StringComparison.Ordinal)
+            && (cellReference.Length == columnAddress.Length || char.IsAsciiDigit(cellReference[columnAddress.Length]));
     }
 
     public class TableCell(string v) : IEquatable<TableCell>
@@ -299,20 +304,11 @@ namespace Clippit.Excel
 
         public List<Cell> Cells()
         {
-            XNamespace s = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-            var doc = (SpreadsheetDocument)Parent.OpenXmlPackage;
-            var sharedStringTable = doc.WorkbookPart.SharedStringTablePart;
             var cells = this.RowElement.Elements(S.c);
             var r = cells.Select(cell =>
             {
                 var cellType = (string)cell.Attribute("t");
-                var sharedString =
-                    cellType == "s"
-                        ? SharedStringCache
-                            .GetStrings(sharedStringTable.GetXDocument().Root)
-                            .Skip((int)cell.Element(s + "v"))
-                            .First()
-                        : null;
+                var sharedString = cellType == "s" ? GetSharedString(cell) : null;
                 var column = (string)cell.Attribute("r");
                 var columnAddress = column.Split('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').First();
                 var columnIndex = XlsxTables.ColumnAddressToIndex(columnAddress);
@@ -333,6 +329,13 @@ namespace Clippit.Excel
             });
             var ra = r.ToList();
             return ra;
+        }
+
+        internal string GetSharedString(XElement cell)
+        {
+            var doc = (SpreadsheetDocument)Parent.OpenXmlPackage;
+            var root = doc.WorkbookPart.SharedStringTablePart.GetXDocument().Root;
+            return SharedStringCache.GetStrings(root).Skip((int)cell.Element(S.v)).First();
         }
 
         public WorksheetPart Parent { get; set; } = parent;
