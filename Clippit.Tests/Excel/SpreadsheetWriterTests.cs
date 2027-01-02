@@ -1,4 +1,4 @@
-// Copyright (c) Microsoft. All rights reserved.
+﻿// Copyright (c) Microsoft. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 using Clippit;
 using Clippit.Excel;
@@ -794,6 +794,65 @@ public class SpreadsheetWriterTests : TestsBase
         var stylesXDoc = sDoc.WorkbookPart.WorkbookStylesPart.GetXDocument();
         await Assert.That(stylesXDoc.Root.Element(S.cellXfs).Elements(S.xf).Count()).IsEqualTo(3);
         await Validate(sDoc, s_spreadsheetExpectedErrors).ConfigureAwait(false);
+    }
+
+    private static WorksheetDfn TableSheet(string sheetName, string tableName) =>
+        new()
+        {
+            Name = sheetName,
+            TableName = tableName,
+            ColumnHeadings = [new CellDfn { Value = "Col" }],
+            Rows = [new RowDfn { Cells = [new CellDfn { CellDataType = CellDataType.String, Value = "a" }] }],
+        };
+
+    [Test]
+    [Arguments("")]
+    [Arguments("My Table")]
+    [Arguments("Sales-2024")]
+    [Arguments("2024Sales")]
+    [Arguments(".Sales")]
+    [Arguments("A1")]
+    [Arguments("xfd1048576")]
+    [Arguments("R")]
+    [Arguments("c")]
+    [Arguments("R1C1")]
+    public async Task SW012_InvalidTableNameThrows(string tableName)
+    {
+        var wb = new WorkbookDfn { Worksheets = [TableSheet("Sheet1", tableName)] };
+
+        using var stream = new MemoryStream();
+
+        await Assert.That(() => wb.WriteTo(stream)).Throws<InvalidTableNameException>();
+    }
+
+    [Test]
+    [Arguments("Table1")]
+    [Arguments("_Sales.2024")]
+    [Arguments("XFE1")]
+    [Arguments("A1048577")]
+    [Arguments("Données")]
+    [Arguments("売上")]
+    public async Task SW013_ValidTableNameIsAccepted(string tableName)
+    {
+        var wb = new WorkbookDfn { Worksheets = [TableSheet("Sheet1", tableName)] };
+
+        using var stream = new MemoryStream();
+        wb.WriteTo(stream);
+        stream.Position = 0;
+        using var sDoc = SpreadsheetDocument.Open(stream, false);
+
+        await Assert.That(sDoc.WorkbookPart.WorksheetParts.Single().TableDefinitionParts.Count()).IsEqualTo(1);
+        await Validate(sDoc, s_spreadsheetExpectedErrors).ConfigureAwait(false);
+    }
+
+    [Test]
+    public async Task SW014_DuplicateTableNameThrows()
+    {
+        var wb = new WorkbookDfn { Worksheets = [TableSheet("Sheet1", "Sales"), TableSheet("Sheet2", "SALES")] };
+
+        using var stream = new MemoryStream();
+
+        await Assert.That(() => wb.WriteTo(stream)).Throws<TableAlreadyExistsException>();
     }
 
     private async Task Validate(string fileName)

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Clippit.Cli.Infrastructure;
 using Clippit.Excel;
 
@@ -30,7 +30,13 @@ internal static class ExcelCreateService
         {
             workbook.WriteTo(memStream);
         }
-        catch (Exception ex) when (ex is InvalidSheetNameException or WorksheetAlreadyExistsException)
+        catch (Exception ex)
+            when (ex
+                    is InvalidSheetNameException
+                        or WorksheetAlreadyExistsException
+                        or InvalidTableNameException
+                        or TableAlreadyExistsException
+            )
         {
             throw CliException.InvalidArguments(ex.Message);
         }

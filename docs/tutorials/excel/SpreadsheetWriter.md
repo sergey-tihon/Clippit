@@ -31,6 +31,13 @@ for concise cell creation:
 | `Cell.Bool(bool?)` | `CellDfn` | Boolean cell |
 | `Cell.Date(DateTime?)` | `CellDfn` | Date cell with `mm-dd-yy` format |
 
+### Table names
+
+`TableName` must be unique within the workbook (case-insensitive), at most 255 characters, start with a
+letter, `_` or `\`, contain no spaces or ASCII punctuation other than `_`, `.`, `\` and `?`, and must not look
+like a cell reference (`A1`, `R1C1`, `R`, `C`). Otherwise `InvalidTableNameException` or
+`TableAlreadyExistsException` is thrown.
+
 ### SpreadsheetWriter Sample (Cell Builder)
 
 ```csharp
