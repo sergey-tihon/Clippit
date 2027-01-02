@@ -48,6 +48,19 @@ public class XlsxTablesRowsTests
         await Assert.That(() => row["Unknown"]).Throws<ArgumentException>();
     }
 
+    [Test]
+    public async Task XT004_TableRowIndexer_IgnoresMalformedUnrelatedCell()
+    {
+        using var sDoc = CreateIndexerWorkbook();
+
+        var row = sDoc.Table("MyTable").TableRows().Single();
+        row.Row.RowElement.Elements().Single(cell => (string)cell.Attribute("r") == "Z2").Elements().Single().Value =
+            "999";
+
+        await Assert.That(() => row.Row.Cells()).Throws<InvalidOperationException>();
+        await Assert.That(row["Number"].Value).IsEqualTo("42");
+    }
+
     // Table Z1:AB2, so that column addresses with one and two letters are both covered. AB2 has no cell.
     private static SpreadsheetDocument CreateIndexerWorkbook()
     {
