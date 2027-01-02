@@ -9,20 +9,20 @@
   "checks": [
     {
       "area": "dependencies",
-      "checked_at": "2026-11-24",
-      "result": "dotnet outdated unusable in sandbox (/run/user/1001 missing); not verified",
-      "follow_up": "dotnet CLI works with XDG_RUNTIME_DIR set to a dir under /tmp/gh-aw/agent; retry dotnet outdated"
+      "checked_at": "2027-01-02",
+      "result": "dotnet outdated works; only TUnit 1.95.10->1.96.0 (csharpier 1.4.3 also available); too small for a PR",
+      "follow_up": "Bundle with later dependency updates"
     },
     {
       "area": "qa",
-      "checked_at": "2026-12-29",
-      "result": "excel create: emoji/non-BMP text corrupted; draft PR on clippy/fix-excel-surrogate-pairs",
-      "follow_up": "Unverified: check excel create tableName validation (spaces, duplicates)"
+      "checked_at": "2027-01-02",
+      "result": "excel tableName validation fixed; draft PR on clippy/fix-excel-table-name",
+      "follow_up": null
     },
     {
       "area": "performance",
       "checked_at": "2026-12-29",
-      "result": "TableRow indexer PR #575 open; styled-cell serialization not measured",
+      "result": "TableRow indexer PR #575 merged; styled-cell serialization not measured",
       "follow_up": null
     },
     {
