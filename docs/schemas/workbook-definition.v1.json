@@ -33,7 +33,7 @@
         },
         "tableName": {
           "type": "string",
-          "description": "Optional Excel table name. A table is created when columnHeadings is non-empty and rows is non-empty."
+          "description": "Optional Excel table name. A table is created when columnHeadings is non-empty and rows is non-empty. The name must be unique in the workbook, start with a letter, _ or \\, contain no spaces or ASCII punctuation other than _ . \\ ?, and must not look like a cell reference."
         },
         "columnHeadings": {
           "type": "array",

@@ -391,5 +391,19 @@ internal sealed class ExcelCreateTests : CliIntegrationTestBase
         using var json = result.ReadStderrJson();
         await Assert.That(json.RootElement.GetProperty("code").GetString()).IsEqualTo("INVALID_ARGUMENTS");
     }
+
+    [Test]
+    public async Task CLI203_ExcelCreate_InvalidTableName_ReturnsInvalidArguments()
+    {
+        var dir = CliTestRunner.CreateTempDirectory("excel-create-invalid-table");
+        var content = WorkbookWithTable().Replace("SalesTable", "Sales Table", StringComparison.Ordinal);
+        var input = await WriteWorkbookJsonAsync(dir, content).ConfigureAwait(false);
+
+        var result = await CliTestRunner.RunManagedAsync("excel", "create", input.FullName).ConfigureAwait(false);
+
+        await Assert.That(result.ExitCode).IsEqualTo(2);
+        using var json = result.ReadStderrJson();
+        await Assert.That(json.RootElement.GetProperty("code").GetString()).IsEqualTo("INVALID_ARGUMENTS");
+    }
 }
 #pragma warning restore CA1707

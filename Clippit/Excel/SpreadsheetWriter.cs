@@ -187,6 +187,12 @@ namespace Clippit.Excel
         [GeneratedRegex(@"^[^'*\[\]/\\:?][^*\[\]/\\:?]{0,30}$")]
         private static partial Regex ValidSheetNameRegex();
 
+        [GeneratedRegex(@"^([A-Z]{1,3})([0-9]+)$", RegexOptions.IgnoreCase)]
+        private static partial Regex A1ReferenceRegex();
+
+        [GeneratedRegex(@"^(R[0-9]*(C[0-9]*)?|C[0-9]*)$", RegexOptions.IgnoreCase)]
+        private static partial Regex R1C1ReferenceRegex();
+
         [Obsolete("Use WorkbookDfn.WriteTo(Stream) extension method")]
         public static void Write(string fileName, WorkbookDfn workbook)
         {
@@ -297,6 +303,13 @@ namespace Clippit.Excel
             )
                 throw new WorksheetAlreadyExistsException(worksheetData.Name);
 
+            // Materialize both collections up front to avoid re-enumerating iterator-based sequences,
+            // and validate the table name before the document is modified.
+            var materializedRows = worksheetData.Rows?.ToList() ?? [];
+            var materializedHeadings = worksheetData.ColumnHeadings?.ToList();
+            if (materializedHeadings is not null && worksheetData.TableName is not null && materializedRows.Count > 0)
+                ValidateTableName(sDoc, worksheetData.TableName);
+
             // create the worksheet with the supplied name
             var appXDoc = sDoc.ExtendedFilePropertiesPart.GetXDocument();
             var vector = appXDoc.Root.Elements(EP.TitlesOfParts).Elements(VT.vector).FirstOrDefault();
@@ -340,11 +353,7 @@ namespace Clippit.Excel
             {
                 using (var partXmlWriter = XmlWriter.Create(partStream))
                 {
-                    // Materialize both collections up front so we can compute dimensions before
-                    // writing the <dimension> element (which must appear before <sheetData>) and
-                    // avoid re-enumerating iterator-based IEnumerable sequences multiple times.
-                    var materializedRows = worksheetData.Rows?.ToList() ?? [];
-                    var materializedHeadings = worksheetData.ColumnHeadings?.ToList();
+                    // Dimensions are computed here because <dimension> must appear before <sheetData>.
                     var headingColumns = materializedHeadings?.Count ?? 0;
                     var dataColumns = materializedRows.Count > 0 ? materializedRows.Max(r => r.Cells?.Count() ?? 0) : 0;
                     var preColumns = Math.Max(headingColumns, dataColumns);
@@ -469,6 +478,56 @@ namespace Clippit.Excel
             }
             sDoc.WorkbookPart.WorkbookStylesPart.PutXDocument();
             sDoc.WorkbookPart.WorkbookStylesPart.Stylesheet.Save();
+        }
+
+        private static void ValidateTableName(SpreadsheetDocument sDoc, string tableName)
+        {
+            if (!IsValidTableName(tableName))
+                throw new InvalidTableNameException(tableName);
+
+            var exists = sDoc.WorkbookPart!.WorksheetParts.SelectMany(wp => wp.TableDefinitionParts)
+                .Select(tdp => tdp.GetXDocument().Root)
+                .SelectMany(table =>
+                    new[]
+                    {
+                        (string)table.Attribute(SSNoNamespace.name),
+                        (string)table.Attribute(SSNoNamespace.displayName),
+                    }
+                )
+                .Contains(tableName, StringComparer.OrdinalIgnoreCase);
+            if (exists)
+                throw new TableAlreadyExistsException(tableName);
+        }
+
+        // Deliberately lenient with non-ASCII characters so that names Excel accepts are not rejected.
+        private static bool IsValidTableName(string name)
+        {
+            if (name.Length is 0 or > 255)
+                return false;
+
+            if (char.IsAscii(name[0]) && !char.IsAsciiLetter(name[0]) && name[0] is not ('_' or '\\'))
+                return false;
+
+            if (
+                name.Any(c =>
+                    char.IsWhiteSpace(c)
+                    || char.IsControl(c)
+                    || (char.IsAscii(c) && !char.IsAsciiLetterOrDigit(c) && c is not ('_' or '.' or '\\' or '?'))
+                )
+            )
+                return false;
+
+            if (R1C1ReferenceRegex().IsMatch(name))
+                return false;
+
+            var a1 = A1ReferenceRegex().Match(name);
+            if (!a1.Success)
+                return true;
+
+            var column = a1.Groups[1].Value.ToUpperInvariant();
+            var isColumnInRange = column.Length < 3 || string.CompareOrdinal(column, "XFD") <= 0;
+            var isRowInRange = int.TryParse(a1.Groups[2].Value, out var row) && row is >= 1 and <= 1048576;
+            return !(isColumnInRange && isRowInRange);
         }
 
         private static void SerializeRows(
@@ -1061,4 +1120,10 @@ Y1Byb3BzL2FwcC54bWxQSwUGAAAAAAoACgCAAgAAKxsAAAAA";
 
     public class InvalidSheetNameException(string name)
         : Exception($"The supplied name ({name}) is not a valid XLSX worksheet name.");
+
+    public class InvalidTableNameException(string name)
+        : Exception($"The supplied name ({name}) is not a valid XLSX table name.");
+
+    public class TableAlreadyExistsException(string name)
+        : Exception($"A table with the name ({name}) already exists in the workbook.");
 }
